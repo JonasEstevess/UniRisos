@@ -77,22 +77,36 @@
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
   }
   UR.toast = toast;
-  let sheetClose = null;
+  let sheetClose = null, sheetReturn = null;
   function sheet(html, onClose) {
-    sheetEl.innerHTML = `<div class="sheet-grip"></div>${html}`;
+    if (sheetEl.hidden) sheetReturn = document.activeElement;
+    sheetEl.innerHTML = `<div class="sheet-grip" aria-hidden="true"></div>${html}`;
+    const h = sheetEl.querySelector('h2');
+    if (h) { h.id = 'sheetTitle'; sheetEl.setAttribute('aria-labelledby', 'sheetTitle'); }
     sheetEl.hidden = scrim.hidden = false;
     document.body.style.overflow = 'hidden';
     sheetClose = onClose || null;
-    const f = sheetEl.querySelector('input:not([type=checkbox]),select,textarea,button');
-    if (f && f.tagName !== 'BUTTON') setTimeout(() => f.focus(), 280);
+    const f = sheetEl.querySelector('input:not([type=checkbox]):not([type=date]),textarea') || sheetEl.querySelector('button, input, select, a[href]');
+    if (f) setTimeout(() => f.focus(), 280);
   }
   function closeSheet() {
     if (sheetEl.hidden) return;
     sheetEl.hidden = scrim.hidden = true;
     sheetEl.innerHTML = '';
     document.body.style.overflow = '';
+    const back = sheetReturn; sheetReturn = null;
+    if (back && document.contains(back)) back.focus();
     const cb = sheetClose; sheetClose = null; if (cb) cb();
   }
+  /* Tab fica dentro do painel aberto */
+  sheetEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const items = Array.from(sheetEl.querySelectorAll('button:not([disabled]), input:not([disabled]), select, textarea, a[href]'));
+    if (!items.length) return;
+    const firstEl = items[0], lastEl = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+    else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+  });
   scrim.addEventListener('click', closeSheet);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
@@ -290,7 +304,7 @@
         <div class="page-title"><h2>${clinic ? 'Lançar <em>consulta</em>' : 'Qual <em>tratamento</em>?'}</h2>
           <p>${clinic ? 'Para pacientes que marcaram por telefone, WhatsApp ou na recepção. O horário sai da agenda online na hora.' : 'Não sabe qual escolher? Marque Avaliação e limpeza: a Dra. Jaqueline orienta você na consulta.'}</p></div>
         <div class="svc-list">${UR.services.map((s) => `
-          <button class="svc ${bk.service === s.id ? 'on' : ''}" data-act="svc" data-id="${s.id}">
+          <button class="svc ${bk.service === s.id ? 'on' : ''}" data-act="svc" data-id="${s.id}" aria-pressed="${bk.service === s.id}">
             <span class="ic">${ic(s.icon)}</span><span class="grow"><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></span>${ic('chev', 'chev')}
           </button>`).join('')}</div>`
       };
@@ -311,14 +325,14 @@
         ${bk.replaces ? `<div class="card small" style="background:var(--warn-soft);color:var(--warn);box-shadow:none"><b>Remarcando</b> a consulta de ${longDate(bk.replaces.date).toLowerCase()} às ${bk.replaces.time}. Ela só é cancelada quando você confirmar o novo horário. <button class="link" data-act="resched-stop">Desistir</button></div>` : ''}
         <div class="page-title"><h2>Escolha o <em>dia</em></h2></div>
         <p class="month-label">${month}</p>
-        <div class="dates" role="listbox" aria-label="Dias">${days.map((d) => {
+        <div class="dates" role="group" aria-label="Dias disponíveis">${days.map((d) => {
           const closed = !d.total, full = d.total && !d.free;
-          return `<button class="date ${d.iso === bk.date ? 'on' : ''} ${d.free ? '' : 'off'}" data-act="date" data-v="${d.iso}" ${d.free ? '' : 'disabled'} role="option" aria-selected="${d.iso === bk.date}">
+          return `<button class="date ${d.iso === bk.date ? 'on' : ''} ${d.free ? '' : 'off'}" data-act="date" data-v="${d.iso}" ${d.free ? '' : 'disabled'} aria-pressed="${d.iso === bk.date}" aria-label="${longDate(d.iso)}${closed ? ', fechado' : full ? ', sem horários' : ', ' + d.free + ' horários livres'}">
             <small>${WD[d.date.getDay()]}</small><b>${d.date.getDate()}</b><em>${closed ? 'fechado' : full ? (d.iso === today ? 'encerrado' : 'lotado') : d.free + (d.free > 1 ? ' livres' : ' livre')}</em></button>`;
         }).join('')}</div>
         <div>
           ${groups.length ? groups.map(([g, list]) => `<p class="times-h">${g}</p><div class="times">${list.map((s) =>
-            `<button class="time ${bk.time === s.time ? 'on' : ''}" data-act="time" data-v="${s.time}">${s.time}</button>`).join('')}</div>`).join('')
+            `<button class="time ${bk.time === s.time ? 'on' : ''}" data-act="time" data-v="${s.time}" aria-pressed="${bk.time === s.time}">${s.time}</button>`).join('')}</div>`).join('')
             : `<div class="empty">${ic('cal')}<p>${bk.date ? 'Sem horários livres neste dia.' : 'Nenhum horário livre nos próximos 30 dias.'}<br>Fale com a clínica pelo WhatsApp.</p></div>`}
         </div>`,
         cta: `<div class="cta"><p class="cta-sum">${bk.time ? `<b>${relDate(bk.date)}</b> às <b>${bk.time}</b>` : 'Escolha um horário'}</p>
@@ -592,7 +606,7 @@
       </div>
       ${agendaFilter === 'dia' ? `<div class="dates">${days.map((d) => {
         const dt = A.parse(d), n = count(d);
-        return `<button class="date ${d === day ? 'on' : ''}" data-act="ag-day" data-v="${d}"><small>${WD[dt.getDay()]}</small><b>${dt.getDate()}</b><i class="dot ${n ? '' : 'none'}"></i></button>`;
+        return `<button class="date ${d === day ? 'on' : ''}" data-act="ag-day" data-v="${d}" aria-pressed="${d === day}" aria-label="${longDate(d)}, ${n} consulta${n === 1 ? '' : 's'}"><small>${WD[dt.getDay()]}</small><b>${dt.getDate()}</b><i class="dot ${n ? '' : 'none'}"></i></button>`;
       }).join('')}</div>` : ''}
       ${body}`
     };

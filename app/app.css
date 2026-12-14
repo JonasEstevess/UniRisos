@@ -10,11 +10,11 @@
   --line: rgba(23, 33, 26, .1);
   --muted: #5f6b5f;
   --coral: #f07a5b;
-  --ok: #2f8f4e;
+  --ok: #23753f;
   --ok-soft: #d9efdf;
-  --warn: #9a6a00;
+  --warn: #7a5300;
   --warn-soft: #f7e7b8;
-  --bad: #b8432a;
+  --bad: #a63a22;
   --bad-soft: #f6dcd4;
   --display: "Unbounded", "Arial Black", system-ui, sans-serif;
   --serif: "Instrument Serif", Georgia, serif;
@@ -341,7 +341,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .tab.on { color: var(--ink); }
 .tab.on .ic-wrap { background: var(--sage-soft); }
 .ic-wrap { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; transition: background .2s; }
-.badge { position: absolute; top: 2px; left: calc(50% + 10px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--coral); color: #fff; font-size: .68rem; line-height: 18px; text-align: center; }
+.badge { position: absolute; top: 2px; left: calc(50% + 10px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #c4502f; color: #fff; font-size: .68rem; line-height: 18px; text-align: center; }
 
 .toast {
   position: fixed; z-index: 90; left: 50%; bottom: calc(var(--tab-h) + var(--safe-b) + 14px); transform: translate(-50%, 30px);
