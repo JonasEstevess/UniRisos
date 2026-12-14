@@ -7,12 +7,28 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-    function slotPath(d) { return /databases/$(database)/documents/slots/$(d.date + '_' + d.time.replace(':', '')); }
+    function slotId(d) { return d.date + '_' + d.time.replace(':', ''); }
+    function slotPath(d) { return /databases/$(database)/documents/slots/$(slotId(d)); }
+    function bookingPath(id) { return /databases/$(database)/documents/bookings/$(id); }
+
+    // Formatos aceitos
+    function isDate(s) { return s is string && s.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
+    function isTime(s) { return s is string && s.matches('^([01][0-9]|2[0-3]):(00|30)$'); }
+    function text(s, max) { return s is string && s.size() <= max; }
+    // Data de hoje ou futura (com um dia de folga para o fuso de São Paulo)
+    function notPast(s) {
+      return timestamp.date(int(s[0:4]), int(s[5:7]), int(s[8:10])) > request.time - duration.value(2, 'd');
+    }
 
     // Perfil do paciente: só o próprio paciente e a clínica leem. O paciente pode apagar a conta (LGPD).
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create, update, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'created', 'consent'])
+        && text(request.resource.data.name, 120)
+        && text(request.resource.data.phone, 20)
+        && (!('email' in request.resource.data) || text(request.resource.data.email, 160));
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
 
     // Quem é da clínica. Criado manualmente no console; ninguém escreve pelo site.
@@ -29,13 +45,24 @@ service cloud.firestore {
 
     // Horários ocupados (consultas e bloqueios): só data e hora, sem dados pessoais.
     // Não existe regra de update: gravar um horário que já existe é recusado.
-    match /slots/{slotId} {
+    match /slots/{id} {
       allow read: if true;
+      // Horário de consulta só nasce junto com a consulta do próprio paciente (mesma gravação)
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
-        && slotId == request.resource.data.date + '_' + request.resource.data.time.replace(':', '')
-        && (request.resource.data.type == 'consulta' || isAdmin());
-      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+        && isDate(request.resource.data.date) && isTime(request.resource.data.time)
+        && id == slotId(request.resource.data)
+        && (
+          (request.resource.data.type == 'consulta'
+            && getAfter(bookingPath(request.resource.data.bookingId)).data.uid == request.auth.uid
+            && getAfter(bookingPath(request.resource.data.bookingId)).data.date == request.resource.data.date
+            && getAfter(bookingPath(request.resource.data.bookingId)).data.time == request.resource.data.time)
+          || (request.resource.data.type == 'bloqueio' && isAdmin())
+        );
+      // O paciente só libera o horário cancelando a consulta na mesma gravação
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid && resource.data.get('type', 'consulta') == 'consulta'
+            && getAfter(bookingPath(resource.data.bookingId)).data.status == 'cancelado');
     }
 
     // Bloqueios de agenda (folga, feriado, atestado): só a clínica.
@@ -49,7 +76,14 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && (request.resource.data.status == 'pendente' || (isAdmin() && request.resource.data.status == 'confirmado'))
-        && existsAfter(slotPath(request.resource.data));
+        && isDate(request.resource.data.date) && isTime(request.resource.data.time)
+        && (isAdmin() || notPast(request.resource.data.date))
+        && text(request.resource.data.name, 120)
+        && text(request.resource.data.phone, 20)
+        && text(request.resource.data.service, 40)
+        && text(request.resource.data.serviceName, 80)
+        && (!('note' in request.resource.data) || text(request.resource.data.note, 500))
+        && getAfter(slotPath(request.resource.data)).data.bookingId == bookingId;
       allow update: if isAdmin()
         || (signedIn() && resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'canceladoPor'])
@@ -60,7 +94,8 @@ service cloud.firestore {
     match /pushSubs/{id} {
       allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
-        && (request.resource.data.role == 'paciente' || isAdmin());
+        && (request.resource.data.role == 'paciente' || isAdmin())
+        && text(request.resource.data.sub, 2000);
     }
   }
 }
