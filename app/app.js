@@ -215,7 +215,7 @@
       <section class="hero" style="margin:0 -16px">
         <svg class="hero-smile" viewBox="0 0 200 120" aria-hidden="true"><path d="M10 15 C 40 120, 160 120, 190 15"/></svg>
         <div class="hero-top">
-          <div class="hero-brand"><img src="${ASSET}logo-selo.jpg" alt="" width="44" height="44"><div><b>Uni Risos</b><small>Odontologia especializada</small></div></div>
+          <div class="hero-brand"><img src="${ASSET}logo-selo-96.webp" alt="" width="44" height="44"><div><b>Uni Risos</b><small>Odontologia especializada</small></div></div>
           ${u ? `<a class="icon-btn" href="#perfil" aria-label="Perfil">${ic('user')}</a>` : `<a class="btn light sm" href="#perfil">Entrar</a>`}
         </div>
         <p class="hero-hello">${u ? `Olá, <em>${esc(first(u.name))}</em>` : `O seu sorriso <em>importa</em>`}</p>
@@ -243,14 +243,14 @@
         <div class="section-h"><h3>A clínica</h3></div>
         <div class="hscroll">
           ${[['recepcao', 'Recepção'], ['espera', 'Sala de espera'], ['consultorio', 'Consultório'], ['fachada', 'Fachada']].map(([f, l], i) =>
-            `<figure class="photo" style="margin:0"><img src="${ASSET}${f}.jpg" alt="${l} da Uni Risos" ${i > 1 ? 'loading="lazy"' : ''} width="600" height="750"><span>${l}</span></figure>`).join('')}
+            `<figure class="photo" style="margin:0"><img src="${ASSET}${f}-800.webp" alt="${l} da Uni Risos" ${i > 1 ? 'loading="lazy"' : ''} width="600" height="750"><span>${l}</span></figure>`).join('')}
         </div>
       </section>
       <section>
         <div class="section-h"><h3>Quem cuida de você</h3></div>
         <div class="team">
-          <div class="person"><img src="${ASSET}jaqueline.jpg" alt="Dra. Jaqueline Xavier" width="64" height="64"><b>Dra. Jaqueline Xavier</b><span>Cirurgiã-dentista · CRO-SP 151.514</span></div>
-          <div class="person"><img src="${ASSET}lucas.jpg" alt="Lucas" width="64" height="64"><b>Lucas</b><span>Atendimento ao paciente</span></div>
+          <div class="person"><img src="${ASSET}jaqueline-160.webp" alt="Dra. Jaqueline Xavier" width="64" height="64"><b>Dra. Jaqueline Xavier</b><span>Cirurgiã-dentista · CRO-SP 151.514</span></div>
+          <div class="person"><img src="${ASSET}lucas-160.webp" alt="Lucas" width="64" height="64"><b>Lucas</b><span>Atendimento ao paciente</span></div>
         </div>
       </section>
       <section class="card">
