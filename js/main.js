@@ -184,25 +184,34 @@
     $$('[data-reveal]').forEach(function (el) { io.observe(el); });
   })();
 
-  /* Horário de funcionamento (fuso de São Paulo) */
-  UR.hours = { 0: null, 1: [9, 19], 2: [9, 19], 3: [9, 19], 4: [9, 19], 5: [9, 19], 6: [9, 13] };
-  UR.nowSP = function () { return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })); };
-  (function () {
-    var now = UR.nowSP(), d = now.getDay(), hr = now.getHours() + now.getMinutes() / 60, today = UR.hours[d];
-    var el = $('#openNow'), names = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-    var li = $('#hours [data-d="' + d + '"]');
-    if (li) li.classList.add('is-today');
-    if (today && hr >= today[0] && hr < today[1]) {
+  /* Horário de funcionamento: vem da agenda da clínica (js/agenda.js), que a equipe altera pelo app.
+     Roda depois que todos os scripts carregaram e de novo quando o horário salvo chega do servidor. */
+  function renderHours() {
+    var A = UR.agenda;
+    if (!A) return;
+    var cfg = A.get(), now = UR.nowSP(), d = now.getDay(), m = now.getHours() * 60 + now.getMinutes();
+    var names = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    $$('#hours li').forEach(function (li) {
+      var k = +li.dataset.d, spans = li.querySelectorAll('span');
+      if (spans[1]) spans[1].textContent = A.describeDay(k);
+      li.classList.toggle('is-today', k === d);
+    });
+    var el = $('#openNow'), c = cfg.days[d];
+    if (!el) return;
+    el.classList.remove('is-open');
+    if (c && c.open && m >= A.toMin(c.start) && m < A.toMin(c.end)) {
       el.classList.add('is-open');
-      el.textContent = 'Aberto agora · fecha às ' + today[1] + ':00';
-    } else if (today && hr < today[0]) {
-      el.textContent = 'Fechado · abre hoje às 09:00';
+      el.textContent = 'Aberto agora · fecha às ' + c.end;
+    } else if (c && c.open && m < A.toMin(c.start)) {
+      el.textContent = 'Fechado · abre hoje às ' + c.start;
     } else {
-      var n = d;
-      do { n = (n + 1) % 7; } while (!UR.hours[n]);
-      el.textContent = 'Fechado · abre ' + (n === (d + 1) % 7 ? 'amanhã' : names[n]) + ' às 09:00';
+      var n = d, i = 0;
+      do { n = (n + 1) % 7; i++; } while ((!cfg.days[n] || !cfg.days[n].open) && i < 7);
+      el.textContent = i >= 7 ? 'Fechado' : 'Fechado · abre ' + (i === 1 ? 'amanhã' : names[n]) + ' às ' + cfg.days[n].start;
     }
-  })();
+  }
+  document.addEventListener('DOMContentLoaded', renderHours);
+  document.addEventListener('ur:agenda', renderHours);
 
   $('#year').textContent = new Date().getFullYear();
 })();
