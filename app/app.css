@@ -345,7 +345,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 
 .toast {
   position: fixed; z-index: 90; left: 50%; bottom: calc(var(--tab-h) + var(--safe-b) + 14px); transform: translate(-50%, 30px);
-  width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 14px;
+  width: max-content; max-width: min(448px, calc(100% - 32px)); padding: 12px 18px; border-radius: 14px;
   background: var(--ink); color: var(--bone); font-size: .92rem; font-weight: 600; opacity: 0; pointer-events: none;
   transition: opacity .25s, transform .3s var(--ease);
 }
