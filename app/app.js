@@ -102,8 +102,9 @@
     return !msg;
   }
   const val = (scope, name) => { const el = $(`[name="${name}"]`, scope); return el ? el.value.trim() : ''; };
+  const MAX = { name: 120, phone: 16, email: 160, pass: 128 };
   const field = (name, label, type, extra, value) =>
-    `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${extra || ''} value="${esc(value || '')}"><b class="err" data-err="${name}"></b></label>`;
+    `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${MAX[name] ? `maxlength="${MAX[name]}"` : ''} ${extra || ''} value="${esc(value || '')}"><b class="err" data-err="${name}"></b></label>`;
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
   /* ---------- Dados ---------- */
@@ -124,7 +125,11 @@
   function startAdmin() {
     if (S.stopAll) S.stopAll();
     S.all = null;
-    S.stopAll = api.watchAll((list) => { S.all = list; if (/^(agenda)/.test(current)) refresh(); },
+    let tk;
+    S.stopAll = api.watchAll((list) => {
+      S.all = list; if (/^(agenda)/.test(current)) refresh();
+      clearTimeout(tk); tk = setTimeout(() => loadTaken(true).then(() => { if (/^(agenda)/.test(current)) refresh(); }), 600);
+    },
       () => toast('Sem conexão com a agenda.'));
     loadBlocks().then(refresh);
   }
@@ -140,6 +145,8 @@
     closeSheet();
     const h = location.hash.slice(1) || defaultRoute();
     const [name, ...params] = h.split('/');
+    /* Saiu do agendamento no meio de uma remarcação: a consulta antiga fica como está */
+    if (name !== 'agendar' && bk.replaces) { bk.replaces = null; bk.service = bk.date = bk.time = null; bk.form = {}; }
     current = h;
     render(SCREENS[name] ? name : defaultRoute(), params);
   }
@@ -301,6 +308,7 @@
       return {
         tab: 'agendar', title: svcOf(bk.service).name, back: 'agendar', barRight: dots(2),
         html: `
+        ${bk.replaces ? `<div class="card small" style="background:var(--warn-soft);color:var(--warn);box-shadow:none"><b>Remarcando</b> a consulta de ${longDate(bk.replaces.date).toLowerCase()} às ${bk.replaces.time}. Ela só é cancelada quando você confirmar o novo horário. <button class="link" data-act="resched-stop">Desistir</button></div>` : ''}
         <div class="page-title"><h2>Escolha o <em>dia</em></h2></div>
         <p class="month-label">${month}</p>
         <div class="dates" role="listbox" aria-label="Dias">${days.map((d) => {
@@ -328,13 +336,13 @@
           ${field('phone', 'WhatsApp do paciente', 'tel', 'inputmode="tel" autocomplete="off" placeholder="(11) 90000-0000"', UR.maskPhone(f.phone || ''))}
           <div class="field"><span>Como marcou</span><div class="chips">${['Telefone', 'WhatsApp', 'Recepção', 'Instagram'].map((o) =>
             `<button type="button" class="chip ${bk.origem === o ? 'on' : ''}" data-act="origem" data-v="${o}">${o}</button>`).join('')}</div></div>
-          <label class="field"><span>Observação (opcional)</span><textarea name="note" placeholder="Ex.: retorno, primeira consulta">${esc(f.note || '')}</textarea></label>
+          <label class="field"><span>Observação (opcional)</span><textarea name="note" maxlength="500" placeholder="Ex.: retorno, primeira consulta">${esc(f.note || '')}</textarea></label>
         </div>`;
       } else if (u) {
         form = `<div class="form">
           ${field('name', 'Nome completo', 'text', 'autocomplete="name" autocapitalize="words"', f.name)}
           ${field('phone', 'WhatsApp', 'tel', 'inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"', UR.maskPhone(f.phone || ''))}
-          <label class="field"><span>Observação (opcional)</span><textarea name="note" placeholder="Ex.: primeira consulta, consulta para criança">${esc(f.note || '')}</textarea><span class="hint">Evite colocar detalhes de saúde aqui. Conte na consulta.</span></label>
+          <label class="field"><span>Observação (opcional)</span><textarea name="note" maxlength="500" placeholder="Ex.: primeira consulta, consulta para criança">${esc(f.note || '')}</textarea><span class="hint">Evite colocar detalhes de saúde aqui. Conte na consulta.</span></label>
           <p class="hint">Agendando como <b>${esc(u.email)}</b>.</p>
         </div>`;
       } else {
@@ -345,9 +353,10 @@
           ${signup ? field('name', 'Nome completo', 'text', 'autocomplete="name" autocapitalize="words"', f.name) + field('phone', 'WhatsApp', 'tel', 'inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"', UR.maskPhone(f.phone || '')) : ''}
           ${field('email', 'E-mail', 'email', 'autocomplete="email" inputmode="email" autocapitalize="off"', f.email)}
           ${field('pass', 'Senha', 'password', `autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'placeholder="Mínimo de 6 caracteres"' : ''}`)}
+          ${signup ? '' : field('phone', 'WhatsApp para contato', 'tel', 'inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000"', UR.maskPhone(f.phone || ''))}
           ${signup ? `<label class="check"><input type="checkbox" name="consent" ${f.consent ? 'checked' : ''}><span>Li e aceito a <a class="link" href="../privacidade.html" target="_blank">Política de privacidade</a>.</span></label><b class="err" data-err="consent" style="color:var(--bad);font-size:.84rem"></b>`
             : `<button type="button" class="link" style="justify-self:start" data-act="forgot">Esqueci minha senha</button>`}
-          <label class="field"><span>Observação (opcional)</span><textarea name="note" placeholder="Ex.: primeira consulta, consulta para criança">${esc(f.note || '')}</textarea></label>
+          <label class="field"><span>Observação (opcional)</span><textarea name="note" maxlength="500" placeholder="Ex.: primeira consulta, consulta para criança">${esc(f.note || '')}</textarea></label>
         </div>`;
       }
       return {
@@ -381,7 +390,7 @@
     return {
       tab: 'agendar', title: 'Agendado',
       html: `<div class="done"><div class="done-mark"><svg viewBox="0 0 24 24"><path d="${P.check}"/></svg></div>
-        <h2>Horário reservado!</h2><p>${esc(b.serviceName)}<br><b>${longDate(b.date)} às ${b.time}</b><br>A clínica já recebeu o pedido e vai confirmar. Você é avisado aqui no app.</p></div>
+        <h2>Horário reservado!</h2><p>${esc(b.serviceName)}<br><b>${longDate(b.date)} às ${b.time}</b><br>A clínica já recebeu o pedido e vai confirmar. Você é avisado aqui no app.${b.replaced ? '<br>A consulta anterior foi cancelada.' : ''}</p></div>
         <div style="display:grid;gap:10px">
           <button class="btn primary block" data-act="ics" data-id="${b.id}">${ic('download')} Salvar na agenda do celular</button>
           <div data-push-offer hidden class="card" style="display:grid;gap:10px"><b>Quer receber o lembrete no celular?</b><p class="muted small">Avisamos na véspera e quando a clínica confirmar.</p><button class="btn sage block" data-act="push-on">Ativar notificações</button></div>
@@ -412,11 +421,9 @@
     const fm = $('#confirmForm'); readForm();
     const f = bk.form, clinic = isAdmin(), u = S.user;
     let ok = true;
-    const needsProfile = clinic || u || bk.auth === 'signup';
-    if (needsProfile) {
-      ok = setErr(fm, 'name', f.name.length >= 3 ? '' : 'Digite o nome completo.') && ok;
-      ok = setErr(fm, 'phone', UR.digits(f.phone).length >= 10 ? '' : 'Digite o WhatsApp com DDD.') && ok;
-    }
+    const needsName = clinic || u || bk.auth === 'signup';
+    if (needsName) ok = setErr(fm, 'name', (f.name || '').length >= 3 ? '' : 'Digite o nome completo.') && ok;
+    ok = setErr(fm, 'phone', UR.digits(f.phone).length >= 10 ? '' : 'Digite o WhatsApp com DDD.') && ok;
     if (!u) {
       const pass = $('[name="pass"]', fm).value;
       ok = setErr(fm, 'email', validEmail(f.email) ? '' : 'Digite um e-mail válido.') && ok;
@@ -433,13 +440,18 @@
         setErr(fm, e.field === 'email' ? 'email' : 'pass', e.message); return;
       }
       if (isAdmin()) { toast('Conta da clínica: use Lançar para marcar consultas.'); go('agenda'); return; }
-      if (bk.auth === 'login') { f.name = f.name || S.user.name; f.phone = f.phone || S.user.phone; }
+      if (bk.auth === 'login') f.name = f.name || S.user.name;
     } else if (!ok) { const bad = $('.invalid input', fm); if (bad) bad.focus(); return; }
 
     btn.disabled = true; btn.textContent = 'Reservando…';
     const data = { service: bk.service, serviceName: svcOf(bk.service).name, date: bk.date, time: bk.time, name: f.name || S.user.name, phone: UR.digits(f.phone || S.user.phone), note: f.note || '' };
     try {
       const b = clinic ? await api.adminCreateBooking(Object.assign(data, { origem: 'clinica', canal: bk.origem })) : await api.createBooking(data);
+      const old = bk.replaces; bk.replaces = null;
+      if (old && !clinic) {
+        try { await api.cancelBooking(old); b.replaced = old; }
+        catch (err) { toast('Novo horário reservado, mas não deu para cancelar o anterior. Cancele em Consultas.'); }
+      }
       S.last = b; bk.service = bk.date = bk.time = null; bk.form = {};
       S.takenAt = 0; loadTaken(true); if (!clinic) loadMine().then(() => renderTabs('agendar'));
       go('agendar/pronto');
@@ -700,6 +712,7 @@
       case 'origem': readForm(); bk.origem = el.dataset.v; refresh(); break;
       case 'confirm': confirmBooking(el); break;
       case 'again': S.last = null; go('agendar'); break;
+      case 'resched-stop': bk.replaces = null; bk.service = bk.date = bk.time = null; bk.form = {}; go('consultas'); break;
       case 'ics': { const b = findMine(); if (b) downloadIcs(b); break; }
       case 'appt-tab': apptTab = el.dataset.v; refresh(); break;
       case 'cancel': { const b = findMine(); if (b) cancelSheet(b); break; }
@@ -712,17 +725,15 @@
       }
       case 'reschedule': {
         const b = findMine(); if (!b) break;
-        sheet(`<h2>Reagendar</h2><p class="sub">Você escolhe o novo horário e, ao confirmar, a consulta de ${longDate(b.date).toLowerCase()} às ${b.time} é cancelada.</p>
+        sheet(`<h2>Reagendar</h2><p class="sub">Escolha o novo horário. A consulta de ${longDate(b.date).toLowerCase()} às ${b.time} só é cancelada quando você confirmar a nova.</p>
           <div class="sheet-body"><button class="btn primary block" data-act="resched-go" data-id="${b.id}">Escolher novo horário</button><button class="btn light block" data-act="close">Voltar</button></div>`);
         break;
       }
       case 'resched-go': {
         const b = findMine(); if (!b) break;
         closeSheet();
-        try { await api.cancelBooking(b); } catch (err) { toast('Não foi possível reagendar agora.'); break; }
-        bk.service = b.service; bk.date = null; bk.time = null; bk.form = { name: b.name, phone: b.phone, note: b.note };
-        S.takenAt = 0; await Promise.all([loadMine(), loadTaken(true)]);
-        toast('Consulta anterior cancelada. Escolha o novo horário.');
+        bk.replaces = b; bk.service = b.service; bk.date = null; bk.time = null; bk.form = { name: b.name, phone: b.phone, note: b.note };
+        await loadTaken(true);
         go('agendar/quando'); break;
       }
       case 'push-on': {
