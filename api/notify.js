@@ -1,6 +1,6 @@
 /* POST /api/notify — chamado pelo app logo depois de agendar, cancelar ou confirmar.
    Corpo: { bookingId, event: 'novo' | 'cancelado' | 'confirmado' }, com o token do Firebase no cabeçalho. */
-const { init, fmtDate, pushTo, sendMail, patientEmail, send, SITE, env } = require('./_lib');
+const { init, fmtDate, pushTo, sendMail, patientEmail, isDocId, send, SITE, env } = require('./_lib');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { erro: 'Use POST' });
@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
 
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
     const { bookingId, event } = body;
-    if (!bookingId || !['novo', 'cancelado', 'confirmado'].includes(event)) return send(res, 400, { erro: 'Pedido inválido' });
+    if (!isDocId(bookingId) || !['novo', 'cancelado', 'confirmado'].includes(event)) return send(res, 400, { erro: 'Pedido inválido' });
 
     const ref = db.doc(`bookings/${bookingId}`);
     const snap = await ref.get();

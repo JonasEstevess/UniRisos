@@ -89,11 +89,20 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/* E-mail do paciente vem do login (verificado pelo Firebase), não do perfil,
+   que o próprio paciente edita: assim ninguém faz o sistema mandar e-mail para terceiros. */
 async function patientEmail(uid) {
-  const { db } = init();
-  const d = await db.doc(`users/${uid}`).get();
-  return d.exists ? d.data().email : null;
+  const { auth } = init();
+  try {
+    const u = await auth.getUser(uid);
+    return u.email || null;
+  } catch (e) {
+    return null;
+  }
 }
+
+/* IDs gerados pelo Firestore: 20 letras e números. Recusa qualquer outra coisa antes de montar caminhos. */
+const isDocId = (s) => typeof s === 'string' && /^[A-Za-z0-9]{10,40}$/.test(s);
 
 function send(res, code, body) {
   res.statusCode = code;
@@ -102,4 +111,4 @@ function send(res, code, body) {
   res.end(JSON.stringify(body));
 }
 
-module.exports = { init, status, fmtDate, spDate, pushTo, sendMail, patientEmail, send, SITE, env };
+module.exports = { init, status, fmtDate, spDate, pushTo, sendMail, patientEmail, isDocId, send, SITE, env };
