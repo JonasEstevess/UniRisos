@@ -315,7 +315,8 @@
         <b>${CLINIC.address}</b><span class="muted small">${CLINIC.area}</span>
         <a class="btn light block" href="${CLINIC.maps}" target="_blank" rel="noopener">${ic('pin')} Abrir no mapa</a>
       </section>
-      <p class="muted small" style="text-align:center;padding:4px 0 8px">Uni Risos Clínica Odontológica · CRO-SP 037.967<br>Resp. técnica: Dra. Jaqueline Xavier · CRO-SP 151.514<br><a class="link" href="../privacidade.html">Política de privacidade</a> · <a class="link" href="../">Site</a></p>`,
+      <p class="muted small" style="text-align:center;padding:4px 0 8px">Uni Risos Clínica Odontológica · CRO-SP 037.967<br>Resp. técnica: Dra. Jaqueline Xavier · CRO-SP 151.514</p>
+      <p class="foot-links small" style="text-align:center;margin-top:-18px"><a class="link" href="../privacidade.html">Política de privacidade</a> · <a class="link" href="../">Site</a></p>`,
       after() {
         const can = document.documentElement.classList.contains('can-install');
         $$('[data-install-card]').forEach((c) => { c.hidden = !can; const b = $('[data-install]', c); if (b) b.hidden = !can; });
