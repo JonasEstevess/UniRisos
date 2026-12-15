@@ -83,7 +83,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .page-title p { color: var(--muted); margin-top: 8px; font-size: .95rem; }
 .section-h { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; margin-bottom: 10px; }
 .section-h h3 { font: 700 1.02rem var(--body); }
-.section-h a, .section-h button { font-size: .88rem; font-weight: 600; color: var(--sage-2); }
+.section-h a, .section-h button { font-size: .88rem; font-weight: 600; color: var(--sage-2); padding: 12px 6px; margin: -12px -6px; }
+.foot-links a { display: inline-block; padding: 12px 6px; }
 .muted { color: var(--muted); }
 .small { font-size: .86rem; }
 
@@ -189,7 +190,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .svc .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--sage-soft); color: var(--sage-2); flex: none; }
 .svc .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .svc .grow b { font-size: 1rem; }
-.svc .grow span { font-size: .84rem; color: var(--muted); }
+.svc .grow span { font-size: .84rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .dates { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -16px; padding: 4px 16px 8px; scrollbar-width: none; }
 .dates::-webkit-scrollbar { display: none; }
@@ -213,7 +214,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 }
 .time.on { background: var(--ink); color: var(--bone); box-shadow: none; }
 .empty { text-align: center; padding: 28px 20px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
-.empty .i { width: 40px; height: 40px; opacity: .5; }
+.empty > .i { width: 40px; height: 40px; opacity: .5; }
 
 .summary { display: grid; gap: 0; }
 .summary-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -235,6 +236,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .field select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
 .field textarea { min-height: 88px; resize: vertical; }
 .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--ink); box-shadow: 0 0 0 4px var(--sage-soft); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 92px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 40px; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: .85rem; color: var(--sage-2); }
+.pw-toggle:active { background: var(--sage-soft); }
 .field .err { color: var(--bad); font-size: .84rem; font-weight: 600; min-height: 0; }
 .field .err:empty { display: none; }
 .field.invalid input { border-color: var(--bad); }
@@ -300,7 +305,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .slot-row:active { background: var(--sage-soft); }
 .slot-row .t { width: 52px; font: 800 1rem var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; flex: none; }
 .slot-row .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.slot-row .grow b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-row .grow b { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.slot-row .grow .pill { margin-top: 4px; }
 .slot-row .grow span { font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot-row.blocked { background: repeating-linear-gradient(135deg, #ecece6, #ecece6 8px, #f4f4ef 8px, #f4f4ef 16px); box-shadow: none; }
 .slot-row.cancelled { opacity: .55; }

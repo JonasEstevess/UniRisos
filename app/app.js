@@ -77,9 +77,11 @@
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
   }
   UR.toast = toast;
-  let sheetClose = null, sheetReturn = null;
+  /* O painel ganha uma entrada no histórico: o Voltar do Android fecha o painel em vez de sair da tela */
+  let sheetClose = null, sheetReturn = null, sheetPushed = false, ignorePop = false, pendingGo = null;
   function sheet(html, onClose) {
     if (sheetEl.hidden) sheetReturn = document.activeElement;
+    if (!sheetPushed) { history.pushState({ urSheet: 1 }, ''); sheetPushed = true; }
     sheetEl.innerHTML = `<div class="sheet-grip" aria-hidden="true"></div>${html}`;
     const h = sheetEl.querySelector('h2');
     if (h) { h.id = 'sheetTitle'; sheetEl.setAttribute('aria-labelledby', 'sheetTitle'); }
@@ -89,8 +91,13 @@
     const f = sheetEl.querySelector('input:not([type=checkbox]):not([type=date]),textarea') || sheetEl.querySelector('button, input, select, a[href]');
     if (f) setTimeout(() => f.focus(), 280);
   }
-  function closeSheet() {
+  /* how: 'pop' = já veio do Voltar; 'silent' = a tela está mudando, só esquece a entrada; vazio = desfaz a entrada */
+  function closeSheet(how) {
     if (sheetEl.hidden) return;
+    if (sheetPushed) {
+      sheetPushed = false;
+      if (how !== 'pop' && how !== 'silent') { ignorePop = true; history.back(); }
+    }
     sheetEl.hidden = scrim.hidden = true;
     sheetEl.innerHTML = '';
     document.body.style.overflow = '';
@@ -107,8 +114,16 @@
     if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
     else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
   });
-  scrim.addEventListener('click', closeSheet);
+  scrim.addEventListener('click', () => closeSheet());
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  window.addEventListener('popstate', () => {
+    if (ignorePop) {
+      ignorePop = false;
+      if (pendingGo !== null) { const h = pendingGo; pendingGo = null; go(h); }
+      return;
+    }
+    if (!sheetEl.hidden) closeSheet('pop');
+  });
 
   function setErr(scope, name, msg) {
     const f = $(`[data-err="${name}"]`, scope);
@@ -117,8 +132,13 @@
   }
   const val = (scope, name) => { const el = $(`[name="${name}"]`, scope); return el ? el.value.trim() : ''; };
   const MAX = { name: 120, phone: 16, email: 160, pass: 128 };
-  const field = (name, label, type, extra, value) =>
-    `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${MAX[name] ? `maxlength="${MAX[name]}"` : ''} ${extra || ''} value="${esc(value || '')}"><b class="err" data-err="${name}"></b></label>`;
+  const field = (name, label, type, extra, value) => {
+    const input = `<input name="${name}" type="${type}" ${MAX[name] ? `maxlength="${MAX[name]}"` : ''} ${extra || ''} value="${esc(value || '')}">`;
+    const box = type === 'password'
+      ? `<span class="pw">${input}<button type="button" class="pw-toggle" data-act="pw" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button></span>`
+      : input;
+    return `<label class="field"><span>${label}</span>${box}<b class="err" data-err="${name}"></b></label>`;
+  };
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
   /* ---------- Dados ---------- */
@@ -154,9 +174,13 @@
   /* ---------- Rotas ---------- */
   const SCREENS = {};
   function defaultRoute() { return isAdmin() ? 'agenda' : 'inicio'; }
-  function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+  function go(h) {
+    /* Esperando o histórico desfazer a entrada do painel: navega logo depois */
+    if (ignorePop) { pendingGo = h; return; }
+    if (location.hash === '#' + h) route(); else location.hash = h;
+  }
   function route() {
-    closeSheet();
+    closeSheet('silent');
     const h = location.hash.slice(1) || defaultRoute();
     const [name, ...params] = h.split('/');
     /* Saiu do agendamento no meio de uma remarcação: a consulta antiga fica como está */
@@ -201,6 +225,16 @@
   }
   window.addEventListener('hashchange', route);
   window.addEventListener('scroll', () => { const b = $('.bar', view); if (b) b.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
+
+  function offlineScreen(tab, title) {
+    return {
+      tab, title,
+      html: `<div class="empty" style="padding-top:48px">${ic('globe')}<p><b>Sem conexão com a internet</b><br>Para agendar e ver suas consultas, o app precisa de internet. Ele volta sozinho quando a conexão voltar.</p>
+        <button class="btn primary" data-act="reload">Tentar de novo</button>
+        <a class="btn light" href="${waLink(CLINIC.wa, 'Olá! Quero agendar uma consulta.')}" target="_blank" rel="noopener">${ic('wa')} Agendar pelo WhatsApp</a></div>`
+    };
+  }
+  const offline = () => api.mode === 'offline';
 
   /* ====================== PACIENTE ====================== */
   SCREENS.inicio = () => {
@@ -273,7 +307,7 @@
         <p class="review-by">★★★★★ Sarah Ribeiro</p>
       </section>
       <section class="card">
-        <div class="section-h" style="padding:0"><h3>Horário</h3><span class="open-dot ${A.isOpenNow() ? 'on' : ''}">${A.isOpenNow() ? 'Aberto agora' : 'Fechado agora'}</span></div>
+        <div class="section-h" style="padding:0"><h3>Horário</h3><span class="open-dot ${A.isOpenNow() ? 'on' : ''}">${openText()}</span></div>
         <ul class="hours">${days.map((d) => `<li class="${d === now ? 'today' : ''}"><span>${WDL[d]}</span><span>${A.describeDay(d)}</span></li>`).join('')}</ul>
       </section>
       <section class="card" style="display:grid;gap:10px">
@@ -281,7 +315,8 @@
         <b>${CLINIC.address}</b><span class="muted small">${CLINIC.area}</span>
         <a class="btn light block" href="${CLINIC.maps}" target="_blank" rel="noopener">${ic('pin')} Abrir no mapa</a>
       </section>
-      <p class="muted small" style="text-align:center;padding:4px 0 8px">Uni Risos Clínica Odontológica · CRO-SP 037.967<br>Resp. técnica: Dra. Jaqueline Xavier · CRO-SP 151.514<br><a class="link" href="../privacidade.html">Política de privacidade</a> · <a class="link" href="../">Site</a></p>`,
+      <p class="muted small" style="text-align:center;padding:4px 0 8px">Uni Risos Clínica Odontológica · CRO-SP 037.967<br>Resp. técnica: Dra. Jaqueline Xavier · CRO-SP 151.514</p>
+      <p class="foot-links small" style="text-align:center;margin-top:-18px"><a class="link" href="../privacidade.html">Política de privacidade</a> · <a class="link" href="../">Site</a></p>`,
       after() {
         const can = document.documentElement.classList.contains('can-install');
         $$('[data-install-card]').forEach((c) => { c.hidden = !can; const b = $('[data-install]', c); if (b) b.hidden = !can; });
@@ -291,6 +326,7 @@
 
   /* ---------- Agendar (paciente) / Lançar (clínica) ---------- */
   SCREENS.agendar = (p) => {
+    if (offline()) return offlineScreen('agendar', 'Agendar');
     const step = p[0] || 'servico', clinic = isAdmin();
     if (step === 'quando' && !bk.service) return go('agendar');
     if (step === 'confirmar' && !(bk.service && bk.date && bk.time)) return go(bk.service ? 'agendar/quando' : 'agendar');
@@ -415,6 +451,16 @@
       }
     };
   };
+  /* "Aberto · fecha às 19:00" ou "Fechado · abre amanhã às 09:00" */
+  function openText() {
+    const cfg = A.get(), now = UR.nowSP(), d = now.getDay(), m = now.getHours() * 60 + now.getMinutes(), c = cfg.days[d];
+    if (c && c.open && m >= A.toMin(c.start) && m < A.toMin(c.end)) return `Aberto · fecha às ${c.end}`;
+    if (c && c.open && m < A.toMin(c.start)) return `Fechado · abre às ${c.start}`;
+    let n = d, i = 0;
+    do { n = (n + 1) % 7; i++; } while ((!cfg.days[n] || !cfg.days[n].open) && i < 7);
+    if (i >= 7) return 'Fechado';
+    return `Fechado · abre ${i === 1 ? 'amanhã' : WDL[n].toLowerCase()} às ${cfg.days[n].start}`;
+  }
   const confirmMsg = (b) => `Olá, ${first(b.name)}! Aqui é da Uni Risos. Sua consulta de ${b.serviceName} está confirmada para ${longDate(b.date).toLowerCase()} às ${b.time}. Endereço: ${CLINIC.address}, Jardim Iae. Qualquer dúvida é só responder.`;
   const reminderMsg = (b) => `Olá, ${first(b.name)}! Passando para lembrar da sua consulta na Uni Risos ${relDate(b.date).toLowerCase() === 'amanhã' ? 'amanhã' : 'em ' + longDate(b.date).toLowerCase()} às ${b.time}. Podemos confirmar sua presença?`;
 
@@ -479,6 +525,7 @@
   /* ---------- Consultas (paciente) ---------- */
   let apptTab = 'proximas';
   SCREENS.consultas = () => {
+    if (offline()) return offlineScreen('consultas', 'Consultas');
     if (isAdmin()) return go('agenda');
     if (!S.user) return {
       tab: 'consultas', title: 'Consultas',
@@ -521,6 +568,7 @@
   /* ---------- Perfil ---------- */
   let authMode = 'login';
   SCREENS.perfil = () => {
+    if (offline()) return offlineScreen('perfil', 'Perfil');
     const u = S.user;
     if (!u) {
       const signup = authMode === 'signup';
@@ -564,7 +612,7 @@
         <button class="list-item" data-act="logout">${ic('out')}<span class="grow"><b>Sair da conta</b></span></button>
         ${isAdmin() ? '' : `<button class="list-item danger" data-act="delete-account">${ic('trash')}<span class="grow"><b>Excluir minha conta</b><span>Apaga seus dados de cadastro</span></span></button>`}
       </div>
-      <p class="muted small" style="text-align:center">Uni Risos · app versão 2.0</p>`
+      <p class="muted small" style="text-align:center">Uni Risos · app versão 2.1</p>`
     };
   };
 
@@ -614,8 +662,8 @@
   function bookingRow(b, showDate) {
     const [cls, label] = statusLabel(b);
     return `<button class="slot-row ${b.status === 'cancelado' ? 'cancelled' : ''}" data-act="bk-open" data-id="${b.id}">
-      <span class="t">${b.time}</span><span class="grow"><b>${esc(b.name)}</b><span>${showDate ? relDate(b.date) + ' · ' : ''}${esc(b.serviceName)}</span></span>
-      <span class="pill ${cls}">${b.status === 'pendente' ? 'Confirmar' : label}</span></button>`;
+      <span class="t">${b.time}</span><span class="grow"><b>${esc(b.name)}</b><span>${showDate ? relDate(b.date) + ' · ' : ''}${esc(b.serviceName)}</span>
+      <span class="pill ${cls}">${b.status === 'pendente' ? 'A confirmar' : label}</span></span></button>`;
   }
   function bookingSheet(b) {
     const [cls, label] = statusLabel(b), active = b.status !== 'cancelado';
@@ -717,6 +765,17 @@
       case 'back': readForm(); go(el.dataset.to); break;
       case 'nav': readForm(); go(el.dataset.to); break;
       case 'close': closeSheet(); break;
+      case 'reload': location.reload(); break;
+      case 'pw': {
+        e.preventDefault();
+        const inp = el.parentElement.querySelector('input'), show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        el.textContent = show ? 'Ocultar' : 'Mostrar';
+        el.setAttribute('aria-pressed', String(show));
+        el.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+        inp.focus();
+        break;
+      }
       case 'svc-go': bk.service = id; await loadTaken(); go('agendar/quando'); break;
       case 'svc': bk.service = id; el.classList.add('on'); await loadTaken(); go('agendar/quando'); break;
       case 'date': bk.date = el.dataset.v; bk.time = null; refresh(); break;
@@ -933,6 +992,7 @@
   });
   api.ready.then(() => {
     if (api.mode === 'local') { banner.hidden = false; banner.textContent = 'Modo de demonstração: os dados ficam só neste aparelho.'; }
+    if (api.mode === 'offline') { banner.hidden = false; banner.textContent = 'Sem internet. Agendamentos e consultas voltam quando a conexão voltar.'; }
     loadTaken();
     setTimeout(() => $('#splash').classList.add('out'), 150);
     setTimeout(() => { const s = $('#splash'); if (s) s.remove(); }, 600);
