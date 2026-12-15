@@ -371,9 +371,26 @@
         };
       })
       .catch(function (e) {
-        console.error('[Uni Risos] Firebase indisponível, usando modo de demonstração.', e);
-        api.mode = 'local'; localImpl();
+        /* Sem internet (ou servidor fora do ar). Nunca cai no modo de demonstração:
+           o paciente acharia que agendou e a clínica não receberia nada. */
+        console.error('[Uni Risos] Servidor indisponível.', e);
+        offlineImpl();
       });
+  }
+
+  function offlineImpl() {
+    api.mode = 'offline';
+    var no = function () { return Promise.reject(fail(null, 'Sem conexão com a internet. Conecte-se e tente de novo.', 'offline')); };
+    ['signUp', 'signIn', 'signOut', 'resetPassword', 'updateProfile', 'deleteAccount', 'getConfig', 'saveConfig', 'takenRange',
+      'createBooking', 'adminCreateBooking', 'myBookings', 'setStatus', 'cancelBooking', 'blockSlots', 'listBlocks', 'unblock',
+      'savePush', 'removePush'].forEach(function (k) { api[k] = no; });
+    api.getConfig = function () { return Promise.resolve(null); };
+    api.hasPush = function () { return Promise.resolve(false); };
+    api.pushSupported = function () { return false; };
+    api.watchAll = function (cb, onError) { if (onError) onError(fail(null, 'offline', 'offline')); return function () {}; };
+    /* A conexão voltou: recarrega para entrar de verdade no servidor */
+    window.addEventListener('online', function () { location.reload(); });
+    emit(null);
   }
 
   var started = api.mode === 'firebase' ? firebaseImpl() : (localImpl(), Promise.resolve());
