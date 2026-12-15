@@ -213,7 +213,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 }
 .time.on { background: var(--ink); color: var(--bone); box-shadow: none; }
 .empty { text-align: center; padding: 28px 20px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
-.empty .i { width: 40px; height: 40px; opacity: .5; }
+.empty > .i { width: 40px; height: 40px; opacity: .5; }
 
 .summary { display: grid; gap: 0; }
 .summary-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }

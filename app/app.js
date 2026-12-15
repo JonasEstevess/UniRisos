@@ -202,6 +202,16 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('scroll', () => { const b = $('.bar', view); if (b) b.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
 
+  function offlineScreen(tab, title) {
+    return {
+      tab, title,
+      html: `<div class="empty" style="padding-top:48px">${ic('globe')}<p><b>Sem conexão com a internet</b><br>Para agendar e ver suas consultas, o app precisa de internet. Ele volta sozinho quando a conexão voltar.</p>
+        <button class="btn primary" data-act="reload">Tentar de novo</button>
+        <a class="btn light" href="${waLink(CLINIC.wa, 'Olá! Quero agendar uma consulta.')}" target="_blank" rel="noopener">${ic('wa')} Agendar pelo WhatsApp</a></div>`
+    };
+  }
+  const offline = () => api.mode === 'offline';
+
   /* ====================== PACIENTE ====================== */
   SCREENS.inicio = () => {
     if (isAdmin()) return go('agenda');
@@ -291,6 +301,7 @@
 
   /* ---------- Agendar (paciente) / Lançar (clínica) ---------- */
   SCREENS.agendar = (p) => {
+    if (offline()) return offlineScreen('agendar', 'Agendar');
     const step = p[0] || 'servico', clinic = isAdmin();
     if (step === 'quando' && !bk.service) return go('agendar');
     if (step === 'confirmar' && !(bk.service && bk.date && bk.time)) return go(bk.service ? 'agendar/quando' : 'agendar');
@@ -479,6 +490,7 @@
   /* ---------- Consultas (paciente) ---------- */
   let apptTab = 'proximas';
   SCREENS.consultas = () => {
+    if (offline()) return offlineScreen('consultas', 'Consultas');
     if (isAdmin()) return go('agenda');
     if (!S.user) return {
       tab: 'consultas', title: 'Consultas',
@@ -521,6 +533,7 @@
   /* ---------- Perfil ---------- */
   let authMode = 'login';
   SCREENS.perfil = () => {
+    if (offline()) return offlineScreen('perfil', 'Perfil');
     const u = S.user;
     if (!u) {
       const signup = authMode === 'signup';
@@ -717,6 +730,7 @@
       case 'back': readForm(); go(el.dataset.to); break;
       case 'nav': readForm(); go(el.dataset.to); break;
       case 'close': closeSheet(); break;
+      case 'reload': location.reload(); break;
       case 'svc-go': bk.service = id; await loadTaken(); go('agendar/quando'); break;
       case 'svc': bk.service = id; el.classList.add('on'); await loadTaken(); go('agendar/quando'); break;
       case 'date': bk.date = el.dataset.v; bk.time = null; refresh(); break;
@@ -933,6 +947,7 @@
   });
   api.ready.then(() => {
     if (api.mode === 'local') { banner.hidden = false; banner.textContent = 'Modo de demonstração: os dados ficam só neste aparelho.'; }
+    if (api.mode === 'offline') { banner.hidden = false; banner.textContent = 'Sem internet. Agendamentos e consultas voltam quando a conexão voltar.'; }
     loadTaken();
     setTimeout(() => $('#splash').classList.add('out'), 150);
     setTimeout(() => { const s = $('#splash'); if (s) s.remove(); }, 600);
