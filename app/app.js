@@ -132,8 +132,13 @@
   }
   const val = (scope, name) => { const el = $(`[name="${name}"]`, scope); return el ? el.value.trim() : ''; };
   const MAX = { name: 120, phone: 16, email: 160, pass: 128 };
-  const field = (name, label, type, extra, value) =>
-    `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${MAX[name] ? `maxlength="${MAX[name]}"` : ''} ${extra || ''} value="${esc(value || '')}"><b class="err" data-err="${name}"></b></label>`;
+  const field = (name, label, type, extra, value) => {
+    const input = `<input name="${name}" type="${type}" ${MAX[name] ? `maxlength="${MAX[name]}"` : ''} ${extra || ''} value="${esc(value || '')}">`;
+    const box = type === 'password'
+      ? `<span class="pw">${input}<button type="button" class="pw-toggle" data-act="pw" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button></span>`
+      : input;
+    return `<label class="field"><span>${label}</span>${box}<b class="err" data-err="${name}"></b></label>`;
+  };
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
   /* ---------- Dados ---------- */
@@ -750,6 +755,16 @@
       case 'nav': readForm(); go(el.dataset.to); break;
       case 'close': closeSheet(); break;
       case 'reload': location.reload(); break;
+      case 'pw': {
+        e.preventDefault();
+        const inp = el.parentElement.querySelector('input'), show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        el.textContent = show ? 'Ocultar' : 'Mostrar';
+        el.setAttribute('aria-pressed', String(show));
+        el.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+        inp.focus();
+        break;
+      }
       case 'svc-go': bk.service = id; await loadTaken(); go('agendar/quando'); break;
       case 'svc': bk.service = id; el.classList.add('on'); await loadTaken(); go('agendar/quando'); break;
       case 'date': bk.date = el.dataset.v; bk.time = null; refresh(); break;

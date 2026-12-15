@@ -235,6 +235,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .field select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
 .field textarea { min-height: 88px; resize: vertical; }
 .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--ink); box-shadow: 0 0 0 4px var(--sage-soft); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 92px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 40px; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: .85rem; color: var(--sage-2); }
+.pw-toggle:active { background: var(--sage-soft); }
 .field .err { color: var(--bad); font-size: .84rem; font-weight: 600; min-height: 0; }
 .field .err:empty { display: none; }
 .field.invalid input { border-color: var(--bad); }
