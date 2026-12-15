@@ -612,7 +612,7 @@
         <button class="list-item" data-act="logout">${ic('out')}<span class="grow"><b>Sair da conta</b></span></button>
         ${isAdmin() ? '' : `<button class="list-item danger" data-act="delete-account">${ic('trash')}<span class="grow"><b>Excluir minha conta</b><span>Apaga seus dados de cadastro</span></span></button>`}
       </div>
-      <p class="muted small" style="text-align:center">Uni Risos · app versão 2.0</p>`
+      <p class="muted small" style="text-align:center">Uni Risos · app versão 2.1</p>`
     };
   };
 
