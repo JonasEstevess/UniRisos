@@ -307,7 +307,7 @@
         <p class="review-by">★★★★★ Sarah Ribeiro</p>
       </section>
       <section class="card">
-        <div class="section-h" style="padding:0"><h3>Horário</h3><span class="open-dot ${A.isOpenNow() ? 'on' : ''}">${A.isOpenNow() ? 'Aberto agora' : 'Fechado agora'}</span></div>
+        <div class="section-h" style="padding:0"><h3>Horário</h3><span class="open-dot ${A.isOpenNow() ? 'on' : ''}">${openText()}</span></div>
         <ul class="hours">${days.map((d) => `<li class="${d === now ? 'today' : ''}"><span>${WDL[d]}</span><span>${A.describeDay(d)}</span></li>`).join('')}</ul>
       </section>
       <section class="card" style="display:grid;gap:10px">
@@ -451,6 +451,16 @@
       }
     };
   };
+  /* "Aberto · fecha às 19:00" ou "Fechado · abre amanhã às 09:00" */
+  function openText() {
+    const cfg = A.get(), now = UR.nowSP(), d = now.getDay(), m = now.getHours() * 60 + now.getMinutes(), c = cfg.days[d];
+    if (c && c.open && m >= A.toMin(c.start) && m < A.toMin(c.end)) return `Aberto · fecha às ${c.end}`;
+    if (c && c.open && m < A.toMin(c.start)) return `Fechado · abre às ${c.start}`;
+    let n = d, i = 0;
+    do { n = (n + 1) % 7; i++; } while ((!cfg.days[n] || !cfg.days[n].open) && i < 7);
+    if (i >= 7) return 'Fechado';
+    return `Fechado · abre ${i === 1 ? 'amanhã' : WDL[n].toLowerCase()} às ${cfg.days[n].start}`;
+  }
   const confirmMsg = (b) => `Olá, ${first(b.name)}! Aqui é da Uni Risos. Sua consulta de ${b.serviceName} está confirmada para ${longDate(b.date).toLowerCase()} às ${b.time}. Endereço: ${CLINIC.address}, Jardim Iae. Qualquer dúvida é só responder.`;
   const reminderMsg = (b) => `Olá, ${first(b.name)}! Passando para lembrar da sua consulta na Uni Risos ${relDate(b.date).toLowerCase() === 'amanhã' ? 'amanhã' : 'em ' + longDate(b.date).toLowerCase()} às ${b.time}. Podemos confirmar sua presença?`;
 
