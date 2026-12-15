@@ -77,9 +77,11 @@
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
   }
   UR.toast = toast;
-  let sheetClose = null, sheetReturn = null;
+  /* O painel ganha uma entrada no histórico: o Voltar do Android fecha o painel em vez de sair da tela */
+  let sheetClose = null, sheetReturn = null, sheetPushed = false, ignorePop = false, pendingGo = null;
   function sheet(html, onClose) {
     if (sheetEl.hidden) sheetReturn = document.activeElement;
+    if (!sheetPushed) { history.pushState({ urSheet: 1 }, ''); sheetPushed = true; }
     sheetEl.innerHTML = `<div class="sheet-grip" aria-hidden="true"></div>${html}`;
     const h = sheetEl.querySelector('h2');
     if (h) { h.id = 'sheetTitle'; sheetEl.setAttribute('aria-labelledby', 'sheetTitle'); }
@@ -89,8 +91,13 @@
     const f = sheetEl.querySelector('input:not([type=checkbox]):not([type=date]),textarea') || sheetEl.querySelector('button, input, select, a[href]');
     if (f) setTimeout(() => f.focus(), 280);
   }
-  function closeSheet() {
+  /* how: 'pop' = já veio do Voltar; 'silent' = a tela está mudando, só esquece a entrada; vazio = desfaz a entrada */
+  function closeSheet(how) {
     if (sheetEl.hidden) return;
+    if (sheetPushed) {
+      sheetPushed = false;
+      if (how !== 'pop' && how !== 'silent') { ignorePop = true; history.back(); }
+    }
     sheetEl.hidden = scrim.hidden = true;
     sheetEl.innerHTML = '';
     document.body.style.overflow = '';
@@ -107,8 +114,16 @@
     if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
     else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
   });
-  scrim.addEventListener('click', closeSheet);
+  scrim.addEventListener('click', () => closeSheet());
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  window.addEventListener('popstate', () => {
+    if (ignorePop) {
+      ignorePop = false;
+      if (pendingGo !== null) { const h = pendingGo; pendingGo = null; go(h); }
+      return;
+    }
+    if (!sheetEl.hidden) closeSheet('pop');
+  });
 
   function setErr(scope, name, msg) {
     const f = $(`[data-err="${name}"]`, scope);
@@ -154,9 +169,13 @@
   /* ---------- Rotas ---------- */
   const SCREENS = {};
   function defaultRoute() { return isAdmin() ? 'agenda' : 'inicio'; }
-  function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+  function go(h) {
+    /* Esperando o histórico desfazer a entrada do painel: navega logo depois */
+    if (ignorePop) { pendingGo = h; return; }
+    if (location.hash === '#' + h) route(); else location.hash = h;
+  }
   function route() {
-    closeSheet();
+    closeSheet('silent');
     const h = location.hash.slice(1) || defaultRoute();
     const [name, ...params] = h.split('/');
     /* Saiu do agendamento no meio de uma remarcação: a consulta antiga fica como está */
