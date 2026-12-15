@@ -662,8 +662,8 @@
   function bookingRow(b, showDate) {
     const [cls, label] = statusLabel(b);
     return `<button class="slot-row ${b.status === 'cancelado' ? 'cancelled' : ''}" data-act="bk-open" data-id="${b.id}">
-      <span class="t">${b.time}</span><span class="grow"><b>${esc(b.name)}</b><span>${showDate ? relDate(b.date) + ' · ' : ''}${esc(b.serviceName)}</span></span>
-      <span class="pill ${cls}">${b.status === 'pendente' ? 'Confirmar' : label}</span></button>`;
+      <span class="t">${b.time}</span><span class="grow"><b>${esc(b.name)}</b><span>${showDate ? relDate(b.date) + ' · ' : ''}${esc(b.serviceName)}</span>
+      <span class="pill ${cls}">${b.status === 'pendente' ? 'A confirmar' : label}</span></span></button>`;
   }
   function bookingSheet(b) {
     const [cls, label] = statusLabel(b), active = b.status !== 'cancelado';
